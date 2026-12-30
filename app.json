@@ -1,0 +1,32 @@
+{
+  "expo": {
+    "name": "CLANK",
+    "slug": "clank-app",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "clank",
+    "userInterfaceStyle": "dark",
+    "newArchEnabled": true,
+    "backgroundColor": "#0D0A14",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.clankhq.app"
+    },
+    "android": {
+      "package": "com.clankhq.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#0D0A14"
+      }
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "static"
+    },
+    "plugins": [
+      "expo-router"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
