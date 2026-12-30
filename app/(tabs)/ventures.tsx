@@ -1,48 +1,80 @@
-import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useCallback, useState } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { BRANDS } from '@/data/brands';
-import { BrandMark } from '@/components/BrandMark';
+import { BRANDS, BrandConfig } from '@/data/brands';
+import { ControllerVentureButton } from '@/components/ControllerVentureButton';
+import { FlightDoorTransition } from '@/components/FlightDoorTransition';
+import { loadSettings, DEFAULT_SETTINGS, ClankSettings } from '@/services/settingsStore';
 import { clankTheme } from '@/theme/clankTheme';
 
 export default function VenturesScreen() {
   const router = useRouter();
+  const [settings, setSettings] = useState<ClankSettings>(DEFAULT_SETTINGS);
+  const [transitionBrand, setTransitionBrand] = useState<BrandConfig | null>(null);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadSettings().then(setSettings).catch(() => {});
+    }, [])
+  );
+
+  const handlePress = (brand: BrandConfig) => {
+    if (!settings.enableDoorTransition) {
+      router.push(`/brand/${brand.slug}`);
+      return;
+    }
+    setTransitionBrand(brand);
+  };
+
+  const handleComplete = useCallback(() => {
+    if (!transitionBrand) return;
+    const slug = transitionBrand.slug;
+    setTransitionBrand(null);
+    router.push(`/brand/${slug}`);
+  }, [transitionBrand, router]);
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Text style={styles.title}>Three Houses</Text>
         <Text style={styles.subtitle}>
-          Open a company space to manage priorities and speak with its dedicated AI strategist & PA.
+          Press any physical emblem button to launch into its command room and live internet AI strategist.
         </Text>
 
         {BRANDS.map((brand) => (
-          <Pressable
-            key={brand.slug}
-            onPress={() => router.push(`/brand/${brand.slug}`)}
-            style={styles.card}
-          >
+          <View key={brand.slug} style={styles.card}>
             <View style={styles.topRow}>
-              <BrandMark brand={brand} size={58} />
+              <View style={styles.buttonSlot}>
+                <ControllerVentureButton
+                  brand={brand}
+                  size={74}
+                  enableHaptics={settings.enableHaptics}
+                  showCaption={false}
+                  onPress={handlePress}
+                />
+              </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.brandName}>{brand.name}</Text>
                 <Text style={styles.tagline}>{brand.tagline}</Text>
                 <Text style={styles.category}>{brand.category}</Text>
               </View>
-              <Ionicons name="chevron-forward" size={20} color={clankTheme.colors.goldMuted} />
             </View>
 
             <View style={[styles.agentBar, { backgroundColor: brand.softTint }]}>
-              <Ionicons name="sparkles" size={14} color={brand.accent} />
+              <Ionicons name="globe-outline" size={14} color={brand.accent} />
               <Text style={styles.agentText}>
-                AI Agent: {brand.agentName} · {brand.agentTitle}
+                {brand.agentConfirmed
+                  ? `AI Agent: ${brand.agentName} · Live Web Strategist`
+                  : `Live AI Strategist (Name TBD)`}
               </Text>
             </View>
-          </Pressable>
+          </View>
         ))}
       </ScrollView>
+
+      <FlightDoorTransition brand={transitionBrand} onComplete={handleComplete} />
     </SafeAreaView>
   );
 }
@@ -61,7 +93,8 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   topRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  brandName: { color: clankTheme.colors.textPrimary, fontSize: 18, fontWeight: '700' },
+  buttonSlot: { width: 88, alignItems: 'center' },
+  brandName: { color: clankTheme.colors.textPrimary, fontSize: 19, fontWeight: '700' },
   tagline: { color: clankTheme.colors.goldMuted, fontSize: 13, fontStyle: 'italic', marginTop: 2 },
   category: { color: clankTheme.colors.textMuted, fontSize: 11.5, marginTop: 2 },
   agentBar: {

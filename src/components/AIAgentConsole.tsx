@@ -1,28 +1,43 @@
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Linking,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
 import { BrandConfig } from '@/data/brands';
+import { runLiveAgentQuery, WebSource } from '@/services/aiAgentService';
 import { clankTheme } from '@/theme/clankTheme';
 
 interface Message {
   id: string;
   role: 'agent' | 'user';
   text: string;
+  sources?: WebSource[];
+  modeLabel?: string;
 }
 
 export function AIAgentConsole({ brand }: { brand: BrandConfig }) {
+  const router = useRouter();
   const [input, setInput] = useState('');
+  const [loading, setLoading] = useState(false);
   const [messages, setMessages] = useState<Message[]>([
     {
       id: 'init',
       role: 'agent',
       text: brand.agentGreeting,
+      modeLabel: 'Live Internet Ready',
     },
   ]);
 
-  const sendMessage = (text: string) => {
+  const sendMessage = async (text: string) => {
     const trimmed = text.trim();
-    if (!trimmed) return;
+    if (!trimmed || loading) return;
 
     const userMsg: Message = {
       id: `u-${Date.now()}`,
@@ -30,34 +45,54 @@ export function AIAgentConsole({ brand }: { brand: BrandConfig }) {
       text: trimmed,
     };
 
-    const replyText =
-      brand.agentSampleReplies[trimmed] ??
-      `[${brand.agentName} · Strategist] Noted for ${brand.name}. I have queued "${trimmed}" into your executive action plan and will connect this to live LLM + calendar APIs in the next release.`;
-
-    const agentMsg: Message = {
-      id: `a-${Date.now() + 1}`,
-      role: 'agent',
-      text: replyText,
-    };
-
-    setMessages((prev) => [...prev, userMsg, agentMsg]);
+    setMessages((prev) => [...prev, userMsg]);
     setInput('');
+    setLoading(true);
+
+    try {
+      const response = await runLiveAgentQuery(brand, trimmed);
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `a-${Date.now()}`,
+          role: 'agent',
+          text: response.text,
+          sources: response.sources,
+          modeLabel: response.modeLabel,
+        },
+      ]);
+    } catch (err) {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `e-${Date.now()}`,
+          role: 'agent',
+          text: `Unable to reach the live web right now: ${
+            err instanceof Error ? err.message : 'Network error'
+          }`,
+          modeLabel: 'Offline',
+        },
+      ]);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
     <View style={styles.container}>
       <View style={styles.header}>
         <View style={[styles.avatar, { backgroundColor: brand.softTint, borderColor: brand.accent }]}>
-          <Ionicons name="sparkles" size={18} color={brand.accent} />
+          <Ionicons name="globe" size={18} color={brand.accent} />
         </View>
         <View style={{ flex: 1 }}>
           <Text style={styles.name}>{brand.agentName}</Text>
           <Text style={styles.role}>{brand.agentTitle}</Text>
         </View>
-        <View style={styles.liveBadge}>
+        <Pressable onPress={() => router.push('/settings')} style={styles.liveBadge}>
           <View style={styles.liveDot} />
-          <Text style={styles.liveText}>Ready</Text>
-        </View>
+          <Text style={styles.liveText}>Live</Text>
+          <Ionicons name="settings-outline" size={11} color={clankTheme.colors.success} />
+        </Pressable>
       </View>
 
       <View style={styles.messages}>
@@ -69,9 +104,39 @@ export function AIAgentConsole({ brand }: { brand: BrandConfig }) {
               m.role === 'user' ? styles.userBubble : styles.agentBubble,
             ]}
           >
+            {m.role === 'agent' && m.modeLabel ? (
+              <Text style={[styles.modeTag, { color: brand.accent }]}>{m.modeLabel}</Text>
+            ) : null}
             <Text style={m.role === 'user' ? styles.userText : styles.agentText}>{m.text}</Text>
+            {m.sources && m.sources.length > 0 && (
+              <View style={styles.sourcesWrap}>
+                <Text style={styles.sourcesLabel}>Live Web Sources</Text>
+                <View style={styles.sourceChips}>
+                  {m.sources.slice(0, 4).map((s, idx) => (
+                    <Pressable
+                      key={`${s.url}-${idx}`}
+                      onPress={() => s.url && Linking.openURL(s.url).catch(() => {})}
+                      style={styles.sourceChip}
+                    >
+                      <Ionicons name="link-outline" size={11} color={clankTheme.colors.goldMuted} />
+                      <Text style={styles.sourceChipText} numberOfLines={1}>
+                        {s.origin}: {s.title}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+              </View>
+            )}
           </View>
         ))}
+        {loading && (
+          <View style={[styles.bubble, styles.agentBubble, styles.loadingRow]}>
+            <ActivityIndicator size="small" color={brand.accent} />
+            <Text style={styles.loadingText}>
+              {brand.agentName} is searching live news, global affairs & web sources…
+            </Text>
+          </View>
+        )}
       </View>
 
       <View style={styles.promptRow}>
@@ -90,14 +155,16 @@ export function AIAgentConsole({ brand }: { brand: BrandConfig }) {
         <TextInput
           value={input}
           onChangeText={setInput}
-          placeholder={`Ask ${brand.agentName} for strategy or tasks...`}
+          placeholder={`Ask ${brand.agentName} anything live from the web...`}
           placeholderTextColor={clankTheme.colors.textMuted}
           style={styles.input}
           onSubmitEditing={() => sendMessage(input)}
+          editable={!loading}
         />
         <Pressable
           onPress={() => sendMessage(input)}
-          style={[styles.sendBtn, { backgroundColor: brand.accent }]}
+          disabled={loading}
+          style={[styles.sendBtn, { backgroundColor: brand.accent, opacity: loading ? 0.5 : 1 }]}
         >
           <Ionicons name="arrow-up" size={18} color="#0D0A14" />
         </Pressable>
@@ -140,10 +207,10 @@ const styles = StyleSheet.create({
   liveBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 5,
     backgroundColor: 'rgba(94, 214, 166, 0.12)',
     paddingHorizontal: 10,
-    paddingVertical: 4,
+    paddingVertical: 5,
     borderRadius: clankTheme.radius.pill,
   },
   liveDot: {
@@ -155,7 +222,7 @@ const styles = StyleSheet.create({
   liveText: {
     color: clankTheme.colors.success,
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   messages: {
     gap: 10,
@@ -163,7 +230,8 @@ const styles = StyleSheet.create({
   bubble: {
     padding: 12,
     borderRadius: 14,
-    maxWidth: '94%',
+    maxWidth: '95%',
+    gap: 6,
   },
   agentBubble: {
     alignSelf: 'flex-start',
@@ -177,6 +245,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: clankTheme.colors.borderAccent,
   },
+  modeTag: {
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 0.8,
+    textTransform: 'uppercase',
+  },
   agentText: {
     color: clankTheme.colors.textPrimary,
     fontSize: 13.5,
@@ -186,6 +260,49 @@ const styles = StyleSheet.create({
     color: clankTheme.colors.champagne,
     fontSize: 13.5,
     lineHeight: 20,
+  },
+  sourcesWrap: {
+    marginTop: 4,
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: clankTheme.colors.borderSubtle,
+    gap: 6,
+  },
+  sourcesLabel: {
+    color: clankTheme.colors.goldMuted,
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 0.8,
+    textTransform: 'uppercase',
+  },
+  sourceChips: {
+    gap: 5,
+  },
+  sourceChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: 'rgba(13, 10, 20, 0.55)',
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: clankTheme.colors.borderSubtle,
+  },
+  sourceChipText: {
+    flex: 1,
+    color: clankTheme.colors.textSecondary,
+    fontSize: 11,
+  },
+  loadingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  loadingText: {
+    color: clankTheme.colors.textSecondary,
+    fontSize: 12,
+    flex: 1,
   },
   promptRow: {
     flexDirection: 'row',

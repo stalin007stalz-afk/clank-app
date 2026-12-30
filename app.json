@@ -3,12 +3,18 @@
     "name": "CLANK",
     "slug": "clank-app",
     "owner": "lavender-atelier",
-    "version": "1.0.0",
+    "version": "2.0.0",
     "orientation": "portrait",
     "scheme": "clank",
     "userInterfaceStyle": "dark",
     "newArchEnabled": true,
     "backgroundColor": "#0D0A14",
+    "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0D0A14"
+    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.clankhq.app"
@@ -16,15 +22,18 @@
     "android": {
       "package": "com.clankhq.app",
       "adaptiveIcon": {
-        "backgroundColor": "#0D0A14"
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#1A0E24"
       }
     },
     "web": {
       "bundler": "metro",
-      "output": "static"
+      "output": "static",
+      "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      "expo-router"
+      "expo-router",
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true

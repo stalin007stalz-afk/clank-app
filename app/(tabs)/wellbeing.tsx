@@ -2,19 +2,44 @@ import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { MOTIVATION_QUOTES } from '@/data/brands';
+import {
+  DAILY_MOTIVATIONS,
+  getDayOfYear,
+  getMotivationForToday,
+  getRandomMotivation,
+  MotivationEntry,
+} from '@/data/motivations';
 import { clankTheme } from '@/theme/clankTheme';
 
 const MOODS = ['Focused', 'Energized', 'Calm', 'Recharging'];
 
 export default function WellbeingScreen() {
   const [selectedMood, setSelectedMood] = useState('Focused');
+  const [featured, setFeatured] = useState<MotivationEntry>(() => getMotivationForToday());
+  const [extras, setExtras] = useState<MotivationEntry[]>(() => {
+    const start = getDayOfYear() % DAILY_MOTIVATIONS.length;
+    return [
+      DAILY_MOTIVATIONS[(start + 1) % DAILY_MOTIVATIONS.length],
+      DAILY_MOTIVATIONS[(start + 2) % DAILY_MOTIVATIONS.length],
+      DAILY_MOTIVATIONS[(start + 3) % DAILY_MOTIVATIONS.length],
+    ];
+  });
+
+  const shuffleAll = () => {
+    const next = getRandomMotivation(featured.id);
+    setFeatured(next);
+    setExtras([
+      getRandomMotivation(next.id),
+      getRandomMotivation(featured.id),
+      getRandomMotivation(),
+    ]);
+  };
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Text style={styles.title}>Well-being</Text>
-        <Text style={styles.subtitle}>Personal balance, energy check-ins, and daily motivations.</Text>
+        <Text style={styles.subtitle}>Personal balance, energy check-ins, and 368 daily motivations.</Text>
 
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Today’s State</Text>
@@ -48,9 +73,23 @@ export default function WellbeingScreen() {
           ))}
         </View>
 
-        <Text style={styles.sectionTitle}>Motivations</Text>
-        {MOTIVATION_QUOTES.map((q) => (
-          <View key={q.quote} style={styles.quoteCard}>
+        <View style={styles.sectionHead}>
+          <Text style={styles.sectionTitle}>Motivations ({DAILY_MOTIVATIONS.length})</Text>
+          <Pressable onPress={shuffleAll} style={styles.shuffleBtn}>
+            <Ionicons name="shuffle-outline" size={14} color={clankTheme.colors.champagne} />
+            <Text style={styles.shuffleText}>Shuffle</Text>
+          </Pressable>
+        </View>
+
+        <View style={styles.featuredCard}>
+          <Text style={styles.featuredTag}>TODAY · #{featured.id} · {featured.category.toUpperCase()}</Text>
+          <Text style={styles.featuredText}>“{featured.quote}”</Text>
+          <Text style={styles.quoteAuthor}>— {featured.author}</Text>
+        </View>
+
+        {extras.map((q) => (
+          <View key={`${q.id}-${q.quote}`} style={styles.quoteCard}>
+            <Text style={styles.quoteMeta}>#{q.id} · {q.category}</Text>
             <Text style={styles.quoteText}>“{q.quote}”</Text>
             <Text style={styles.quoteAuthor}>— {q.author}</Text>
           </View>
@@ -101,15 +140,39 @@ const styles = StyleSheet.create({
   },
   metricValue: { color: clankTheme.colors.champagne, fontSize: 18, fontWeight: '700' },
   metricLabel: { color: clankTheme.colors.textSecondary, fontSize: 11.5 },
-  sectionTitle: { color: clankTheme.colors.textPrimary, fontSize: 17, fontWeight: '700', marginTop: 4 },
+  sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 },
+  sectionTitle: { color: clankTheme.colors.textPrimary, fontSize: 17, fontWeight: '700' },
+  shuffleBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: clankTheme.colors.surfaceElevated,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+    borderRadius: clankTheme.radius.pill,
+    borderWidth: 1,
+    borderColor: clankTheme.colors.borderAccent,
+  },
+  shuffleText: { color: clankTheme.colors.champagne, fontSize: 11.5, fontWeight: '600' },
+  featuredCard: {
+    backgroundColor: '#241A3A',
+    borderRadius: clankTheme.radius.lg,
+    borderWidth: 1,
+    borderColor: 'rgba(201, 179, 140, 0.35)',
+    padding: 18,
+    gap: 8,
+  },
+  featuredTag: { color: clankTheme.colors.goldMuted, fontSize: 10, fontWeight: '700', letterSpacing: 1.2 },
+  featuredText: { color: clankTheme.colors.champagne, fontSize: 15.5, lineHeight: 22, fontStyle: 'italic' },
   quoteCard: {
     backgroundColor: clankTheme.colors.surfaceElevated,
     borderRadius: clankTheme.radius.md,
     borderWidth: 1,
     borderColor: clankTheme.colors.goldSoft,
-    padding: 16,
-    gap: 6,
+    padding: 15,
+    gap: 5,
   },
-  quoteText: { color: clankTheme.colors.champagne, fontSize: 14, lineHeight: 20, fontStyle: 'italic' },
-  quoteAuthor: { color: clankTheme.colors.textMuted, fontSize: 12 },
+  quoteMeta: { color: clankTheme.colors.primary, fontSize: 10, fontWeight: '700', letterSpacing: 0.6 },
+  quoteText: { color: clankTheme.colors.champagne, fontSize: 13.5, lineHeight: 20, fontStyle: 'italic' },
+  quoteAuthor: { color: clankTheme.colors.textMuted, fontSize: 11.5 },
 });

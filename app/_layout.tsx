@@ -24,6 +24,16 @@ export default function RootLayout() {
             title: '',
           }}
         />
+        <Stack.Screen
+          name="settings"
+          options={{
+            headerShown: true,
+            headerStyle: { backgroundColor: clankTheme.colors.background },
+            headerTintColor: clankTheme.colors.champagne,
+            headerShadowVisible: false,
+            title: 'Flight Deck Settings',
+          }}
+        />
       </Stack>
     </>
   );

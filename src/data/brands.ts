@@ -9,15 +9,17 @@ export interface BrandConfig {
   tagline: string;
   category: string;
   accent: string;
+  accentDeep: string;
   softTint: string;
+  rimColors: [string, string, string];
   logo: ImageSourcePropType;
   logoBg: string;
   logoAspect: 'square' | 'wide';
   agentName: string;
+  agentConfirmed: boolean;
   agentTitle: string;
   agentGreeting: string;
   agentQuickPrompts: string[];
-  agentSampleReplies: Record<string, string>;
   kpis: { label: string; value: string; delta: string }[];
   priorities: { id: string; title: string; due: string; status: 'On Track' | 'Review' | 'Planned' }[];
 }
@@ -29,28 +31,23 @@ export const BRANDS: BrandConfig[] = [
     name: 'Concilio',
     tagline: 'Dream big',
     category: 'Advisory & Vision',
-    accent: '#7B6BFF',
-    softTint: 'rgba(123, 107, 255, 0.16)',
+    accent: '#8678FF',
+    accentDeep: '#3E2E8C',
+    softTint: 'rgba(134, 120, 255, 0.16)',
+    rimColors: ['#C4BCFF', '#6F5EE8', '#23194F'],
     logo: require('../../assets/brands/concilio-logo.jpg'),
     logoBg: '#FFFFFF',
     logoAspect: 'square',
-    agentName: 'Aurelia',
-    agentTitle: 'Concilio Strategist & Executive PA',
+    agentName: 'Concilio AI',
+    agentConfirmed: false,
+    agentTitle: 'Live Strategist & PA (Name TBD)',
     agentGreeting:
-      'Good evening. I am tracking Concilio’s expansion pipeline, partnership briefs, and your executive calendar.',
+      'Live internet mode active. Ask me about global markets, current affairs, advisory trends, competitors, or strategy for Concilio.',
     agentQuickPrompts: [
-      'Draft Q1 growth strategy',
-      'Prep partner call brief',
-      'Audit weekly priorities',
+      'Latest India business news',
+      'Global consulting trends 2026',
+      'RBI monetary policy update',
     ],
-    agentSampleReplies: {
-      'Draft Q1 growth strategy':
-        'Focus on three levers: (1) convert 4 warm advisory leads into annual retainers, (2) launch an executive roundtable video series, and (3) pair Concilio clients with Nexus Kronos corporate structuring.',
-      'Prep partner call brief':
-        'Key talking points: shared vision, deliverable cadence, and clear ROI milestones in the first 60 days. Keep the close focused on a signed pilot memo.',
-      'Audit weekly priorities':
-        'You have 2 high-leverage strategic items and 1 pending client sign-off. Deferring low-impact admin frees 4.5 hours for deep work.',
-    },
     kpis: [
       { label: 'Active Initiatives', value: '6', delta: '+2 this month' },
       { label: 'Pipeline Value', value: '₹18.4L', delta: '+14%' },
@@ -68,28 +65,23 @@ export const BRANDS: BrandConfig[] = [
     name: 'Lavender Atelier',
     tagline: 'Handcrafted with care',
     category: 'Artisanal Maison',
-    accent: '#A966D8',
-    softTint: 'rgba(169, 102, 216, 0.18)',
+    accent: '#BC7BEB',
+    accentDeep: '#5C2B82',
+    softTint: 'rgba(188, 123, 235, 0.18)',
+    rimColors: ['#E6C6FA', '#9A54CC', '#36154D'],
     logo: require('../../assets/brands/lavender-atelier-crest.png'),
     logoBg: '#FDFBF2',
     logoAspect: 'square',
-    agentName: 'Celeste',
-    agentTitle: 'Lavender Atelier Strategist & PA',
+    agentName: 'Bob',
+    agentConfirmed: true,
+    agentTitle: 'Lavender Atelier Live Strategist & PA',
     agentGreeting:
-      'Welcome back. Everything for Lavender Atelier — handcrafted with care — is lined up, from seasonal drops to VIP client follow-ups.',
+      'Hi, I’m Bob — live strategist for Lavender Atelier (Handcrafted with care). Ask me anything across the globe: current trends, news, luxury gifting ideas, or market research.',
     agentQuickPrompts: [
-      'Plan festive drop campaign',
-      'Draft VIP thank-you note',
-      'Suggest reel hooks',
+      'India luxury gifting trends',
+      'Latest artisanal retail news',
+      'Instagram reel trends today',
     ],
-    agentSampleReplies: {
-      'Plan festive drop campaign':
-        'Pair a 15-second behind-the-scenes crafting reel with early-access WhatsApp invites for top 50 repeat patrons 48 hours before public release.',
-      'Draft VIP thank-you note':
-        '“Every piece at Lavender Atelier is handcrafted with care — thank you for letting us be part of your special moment. Here is early access to our next limited batch.”',
-      'Suggest reel hooks':
-        '1. “Close-up: how our signature batch comes together.” 2. “Three details you only notice when it’s handcrafted with care.”',
-    },
     kpis: [
       { label: 'VIP Repeat Rate', value: '68%', delta: '+6%' },
       { label: 'Queue Orders', value: '24', delta: 'On schedule' },
@@ -107,28 +99,23 @@ export const BRANDS: BrandConfig[] = [
     name: 'Nexus Kronos',
     tagline: 'Corporate Services',
     category: 'Corporate Solutions',
-    accent: '#C9B38C',
-    softTint: 'rgba(201, 179, 140, 0.16)',
+    accent: '#D8C299',
+    accentDeep: '#7A633A',
+    softTint: 'rgba(216, 194, 153, 0.16)',
+    rimColors: ['#F4E7C9', '#B99B67', '#4A3A1E'],
     logo: require('../../assets/brands/nexus-kronos-logo.jpg'),
     logoBg: '#FFFFFF',
     logoAspect: 'wide',
-    agentName: 'Soren',
-    agentTitle: 'Nexus Kronos Strategist & PA',
+    agentName: 'Nexus AI',
+    agentConfirmed: false,
+    agentTitle: 'Live Strategist & PA (Name TBD)',
     agentGreeting:
-      'Standing by. I am monitoring compliance milestones, client onboarding workflows, and corporate service proposals.',
+      'Live internet mode active. Ask me about corporate compliance updates, tax reforms, BSE market news, or global regulatory affairs for Nexus Kronos.',
     agentQuickPrompts: [
-      'Outline B2B outreach plan',
-      'Check compliance checklist',
-      'Summarize retainer health',
+      'Latest India corporate tax news',
+      'BSE Sensex market update today',
+      'SEBI compliance updates',
     ],
-    agentSampleReplies: {
-      'Outline B2B outreach plan':
-        'Target mid-market founders needing turnkey corporate setup + ongoing governance. Lead with a complimentary 20-minute compliance readiness audit.',
-      'Check compliance checklist':
-        'All active client filings are green. Two renewals enter their 30-day reminder window next week — I can draft advance notices now.',
-      'Summarize retainer health':
-        '92% of retainers are current with zero escalations. Upsell opportunity: quarterly board-pack reporting for 5 existing accounts.',
-    },
     kpis: [
       { label: 'Active Retainers', value: '19', delta: '+3 YoY' },
       { label: 'Filings Green', value: '100%', delta: 'Zero overdue' },
@@ -144,21 +131,6 @@ export const BRANDS: BrandConfig[] = [
 
 export const getBrandBySlug = (slug?: string): BrandConfig =>
   BRANDS.find((b) => b.slug === slug) ?? BRANDS[0];
-
-export const MOTIVATION_QUOTES = [
-  {
-    quote: 'Build silently with discipline; let the craft of all three houses speak at once.',
-    author: 'CLANK Daily Note',
-  },
-  {
-    quote: 'Consistency across small daily actions compounds faster than occasional bursts of intensity.',
-    author: 'Executive Principle',
-  },
-  {
-    quote: 'Protect your energy as fiercely as you protect your calendar.',
-    author: 'Well-being Cue',
-  },
-];
 
 export const SOCIAL_QUEUE = [
   {

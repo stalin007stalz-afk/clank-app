@@ -1,77 +1,206 @@
-import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Image, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { BRANDS, MOTIVATION_QUOTES } from '@/data/brands';
-import { BrandMark } from '@/components/BrandMark';
+import { LinearGradient } from 'expo-linear-gradient';
+import * as Haptics from 'expo-haptics';
+import { BRANDS, BrandConfig } from '@/data/brands';
+import {
+  getDayOfYear,
+  getMotivationForToday,
+  getRandomMotivation,
+  DAILY_MOTIVATIONS,
+  MotivationEntry,
+} from '@/data/motivations';
+import {
+  LiveDashboardSnapshot,
+  loadCachedSnapshot,
+  refreshLiveSnapshot,
+} from '@/services/liveDataService';
+import { loadSettings, ClankSettings, DEFAULT_SETTINGS } from '@/services/settingsStore';
+import { BSETicker } from '@/components/BSETicker';
+import { LiveDashboardSlider } from '@/components/LiveDashboardSlider';
+import { ControllerVentureButton } from '@/components/ControllerVentureButton';
+import { FlightDoorTransition } from '@/components/FlightDoorTransition';
 import { clankTheme } from '@/theme/clankTheme';
 
 export default function HubScreen() {
   const router = useRouter();
-  const dailyQuote = MOTIVATION_QUOTES[0];
+  const [settings, setSettings] = useState<ClankSettings>(DEFAULT_SETTINGS);
+  const [snapshot, setSnapshot] = useState<LiveDashboardSnapshot | null>(null);
+  const [loadingLive, setLoadingLive] = useState(false);
+  const [motivation, setMotivation] = useState<MotivationEntry>(() => getMotivationForToday());
+  const [transitionBrand, setTransitionBrand] = useState<BrandConfig | null>(null);
+
+  const syncLive = useCallback(async (topic?: string) => {
+    setLoadingLive(true);
+    try {
+      const fresh = await refreshLiveSnapshot(topic);
+      setSnapshot(fresh);
+    } finally {
+      setLoadingLive(false);
+    }
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      (async () => {
+        const s = await loadSettings();
+        setSettings(s);
+        const cached = await loadCachedSnapshot();
+        if (cached) setSnapshot(cached);
+        syncLive(s.newsTopic);
+      })();
+    }, [syncLive])
+  );
+
+  useEffect(() => {
+    const intervalMs = Math.max(15, settings.bseAutoRefreshSec || 60) * 1000;
+    const id = setInterval(() => {
+      syncLive(settings.newsTopic);
+    }, intervalMs);
+    return () => clearInterval(id);
+  }, [settings.bseAutoRefreshSec, settings.newsTopic, syncLive]);
+
+  const openSettings = () => {
+    if (settings.enableHaptics && Platform.OS !== 'web') {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    }
+    router.push('/settings');
+  };
+
+  const handleVenturePress = (brand: BrandConfig) => {
+    if (!settings.enableDoorTransition) {
+      router.push(`/brand/${brand.slug}`);
+      return;
+    }
+    setTransitionBrand(brand);
+  };
+
+  const handleTransitionDone = useCallback(() => {
+    if (!transitionBrand) return;
+    const slug = transitionBrand.slug;
+    setTransitionBrand(null);
+    router.push(`/brand/${slug}`);
+  }, [transitionBrand, router]);
+
+  const shuffleMotivation = () => {
+    if (settings.enableHaptics && Platform.OS !== 'web') {
+      Haptics.selectionAsync().catch(() => {});
+    }
+    setMotivation((cur) => getRandomMotivation(cur.id));
+  };
+
+  const doy = getDayOfYear();
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
+      {/* Compact Header: Private Jet (left -> Settings) | Steel CLANK logo & 3 houses (right) */}
+      <LinearGradient
+        colors={['#171024', '#0F0B18']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={styles.header}
+      >
+        <Pressable onPress={openSettings} style={styles.jetButton} accessibilityLabel="Open settings">
+          <LinearGradient
+            colors={['rgba(188,123,235,0.28)', 'rgba(201,179,140,0.14)']}
+            style={styles.jetRing}
+          >
+            <Image
+              source={require('../../assets/brands/clank-jet-icon.png')}
+              resizeMode="contain"
+              style={styles.jetImg}
+            />
+          </LinearGradient>
+          <Text style={styles.jetCaption}>SETTINGS</Text>
+        </Pressable>
+
+        <View style={styles.headerRight}>
+          <View style={styles.steelBackdrop}>
+            <Image
+              source={require('../../assets/brands/clank-steel-logo.png')}
+              resizeMode="contain"
+              style={styles.steelLogo}
+            />
+          </View>
+          <Text style={styles.kicker} numberOfLines={1}>
+            CONCILIO · LAVENDER ATELIER · NEXUS KRONOS
+          </Text>
+          <Text style={styles.subtitle} numberOfLines={1}>
+            Executive command suite across all three houses
+          </Text>
+        </View>
+      </LinearGradient>
+
+      {/* Live Bombay Stock Exchange (BSE) scrolling ticker directly below header */}
+      <BSETicker
+        quotes={snapshot?.bse ?? []}
+        isCached={snapshot?.isCached ?? true}
+        refreshing={loadingLive}
+        onRefresh={() => syncLive(settings.newsTopic)}
+      />
+
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <View style={styles.hero}>
-          <Text style={styles.kicker}>CONCILIO · LAVENDER ATELIER · NEXUS KRONOS</Text>
-          <Text style={styles.wordmark}>C L A N K</Text>
-          <Text style={styles.subtitle}>Executive command suite across all three houses</Text>
-        </View>
+        {/* Interactive swipeable live intelligence dashboard slider */}
+        <LiveDashboardSlider
+          snapshot={snapshot}
+          loading={loadingLive}
+          onRefresh={() => syncLive(settings.newsTopic)}
+        />
 
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Your Ventures</Text>
-          <Pressable onPress={() => router.push('/ventures')}>
-            <Text style={styles.link}>View all</Text>
-          </Pressable>
-        </View>
-
-        <View style={styles.brandRow}>
-          {BRANDS.map((brand) => (
-            <Pressable
-              key={brand.slug}
-              onPress={() => router.push(`/brand/${brand.slug}`)}
-              style={styles.brandTile}
-            >
-              <BrandMark brand={brand} size={46} />
-              <Text style={styles.brandName} numberOfLines={1}>
-                {brand.name}
-              </Text>
-              <Text style={styles.brandAgent} numberOfLines={1}>
-                AI: {brand.agentName}
-              </Text>
+        {/* Three Ventures as tactile PS-controller physical buttons */}
+        <View style={styles.venturesSection}>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>Launch Venture Console</Text>
+            <Pressable onPress={() => router.push('/ventures')}>
+              <Text style={styles.link}>All houses</Text>
             </Pressable>
-          ))}
-        </View>
-
-        <View style={styles.statsGrid}>
-          <View style={styles.statCard}>
-            <Ionicons name="pulse-outline" size={20} color={clankTheme.colors.primary} />
-            <Text style={styles.statValue}>9</Text>
-            <Text style={styles.statLabel}>Active Goals</Text>
           </View>
-          <View style={styles.statCard}>
-            <Ionicons name="airplane-outline" size={20} color={clankTheme.colors.goldMuted} />
-            <Text style={styles.statValue}>2</Text>
-            <Text style={styles.statLabel}>Upcoming Trips</Text>
-          </View>
-          <View style={styles.statCard}>
-            <Ionicons name="videocam-outline" size={20} color={clankTheme.colors.success} />
-            <Text style={styles.statValue}>3</Text>
-            <Text style={styles.statLabel}>Queued Posts</Text>
+          <View style={styles.controllerDeck}>
+            {BRANDS.map((brand) => (
+              <ControllerVentureButton
+                key={brand.slug}
+                brand={brand}
+                size={86}
+                enableHaptics={settings.enableHaptics}
+                onPress={handleVenturePress}
+              />
+            ))}
           </View>
         </View>
 
-        <View style={styles.quoteCard}>
+        {/* Daily Motivation (368 unique quotes — daily + random shuffle) */}
+        <LinearGradient
+          colors={['#241A3A', '#171126']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.quoteCard}
+        >
           <View style={styles.quoteHeader}>
-            <Ionicons name="sparkles" size={16} color={clankTheme.colors.goldMuted} />
-            <Text style={styles.quoteLabel}>DAILY MOTIVATION</Text>
+            <View style={styles.quoteTagRow}>
+              <Ionicons name="sparkles" size={14} color={clankTheme.colors.goldMuted} />
+              <Text style={styles.quoteLabel}>
+                DAILY MOTIVATION · #{motivation.id}/{DAILY_MOTIVATIONS.length}
+              </Text>
+            </View>
+            <Pressable onPress={shuffleMotivation} style={styles.shuffleBtn}>
+              <Ionicons name="shuffle-outline" size={13} color={clankTheme.colors.champagne} />
+              <Text style={styles.shuffleText}>Random</Text>
+            </Pressable>
           </View>
-          <Text style={styles.quoteText}>“{dailyQuote.quote}”</Text>
-          <Text style={styles.quoteAuthor}>— {dailyQuote.author}</Text>
-        </View>
+          <Text style={styles.quoteText}>“{motivation.quote}”</Text>
+          <View style={styles.quoteFooter}>
+            <Text style={styles.quoteAuthor}>— {motivation.author}</Text>
+            <View style={styles.categoryChip}>
+              <Text style={styles.categoryText}>{motivation.category}</Text>
+            </View>
+          </View>
+          <Text style={styles.doyHint}>Day {doy} of year · {DAILY_MOTIVATIONS.length} unique entries</Text>
+        </LinearGradient>
 
+        {/* Compact Shared Activity */}
         <View style={styles.activityCard}>
           <Text style={styles.cardTitle}>Today’s Shared Activity</Text>
           {[
@@ -87,37 +216,78 @@ export default function HubScreen() {
           ))}
         </View>
       </ScrollView>
+
+      {/* Split-door + private jet takeoff transition overlay */}
+      <FlightDoorTransition brand={transitionBrand} onComplete={handleTransitionDone} />
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: clankTheme.colors.background },
-  content: { padding: 20, gap: 20, paddingBottom: 36 },
-  hero: {
-    backgroundColor: clankTheme.colors.surface,
-    borderRadius: clankTheme.radius.lg,
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 14,
+    paddingTop: 8,
+    paddingBottom: 10,
+    gap: 10,
+  },
+  jetButton: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 2,
+  },
+  jetRing: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     borderWidth: 1,
-    borderColor: clankTheme.colors.borderAccent,
-    padding: 22,
-    gap: 6,
+    borderColor: 'rgba(201, 179, 140, 0.45)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  jetImg: {
+    width: 38,
+    height: 38,
+  },
+  jetCaption: {
+    color: clankTheme.colors.goldMuted,
+    fontSize: 7.5,
+    fontWeight: '700',
+    letterSpacing: 1,
+  },
+  headerRight: {
+    flex: 1,
+    alignItems: 'flex-end',
+    gap: 2,
+  },
+  steelBackdrop: {
+    backgroundColor: 'rgba(247, 243, 236, 0.90)',
+    borderRadius: 10,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderWidth: 1,
+    borderColor: 'rgba(201, 179, 140, 0.5)',
+  },
+  steelLogo: {
+    width: 146,
+    height: 44,
   },
   kicker: {
     color: clankTheme.colors.goldMuted,
-    fontSize: 10,
-    letterSpacing: 1.5,
-    fontWeight: '600',
-  },
-  wordmark: {
-    color: clankTheme.colors.champagne,
-    fontSize: 32,
+    fontSize: 8.5,
+    letterSpacing: 0.9,
     fontWeight: '700',
-    letterSpacing: 6,
+    marginTop: 2,
   },
   subtitle: {
     color: clankTheme.colors.textSecondary,
-    fontSize: 13.5,
+    fontSize: 9.5,
   },
+  content: { padding: 16, gap: 18, paddingBottom: 34 },
+  venturesSection: { gap: 10 },
   sectionHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -125,100 +295,92 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     color: clankTheme.colors.textPrimary,
-    fontSize: 17,
+    fontSize: 16,
     fontWeight: '700',
   },
   link: {
     color: clankTheme.colors.primary,
-    fontSize: 13,
+    fontSize: 12.5,
     fontWeight: '600',
   },
-  brandRow: {
+  controllerDeck: {
     flexDirection: 'row',
-    gap: 10,
-  },
-  brandTile: {
-    flex: 1,
-    backgroundColor: clankTheme.colors.surface,
-    borderRadius: clankTheme.radius.md,
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    backgroundColor: '#130D20',
+    borderRadius: 24,
     borderWidth: 1,
-    borderColor: clankTheme.colors.borderSubtle,
-    padding: 12,
-    alignItems: 'center',
-    gap: 8,
-  },
-  brandName: {
-    color: clankTheme.colors.textPrimary,
-    fontSize: 12,
-    fontWeight: '700',
-    textAlign: 'center',
-  },
-  brandAgent: {
-    color: clankTheme.colors.textMuted,
-    fontSize: 10.5,
-  },
-  statsGrid: {
-    flexDirection: 'row',
-    gap: 10,
-  },
-  statCard: {
-    flex: 1,
-    backgroundColor: clankTheme.colors.surface,
-    borderRadius: clankTheme.radius.md,
-    borderWidth: 1,
-    borderColor: clankTheme.colors.borderSubtle,
-    padding: 14,
-    gap: 6,
-  },
-  statValue: {
-    color: clankTheme.colors.champagne,
-    fontSize: 22,
-    fontWeight: '700',
-  },
-  statLabel: {
-    color: clankTheme.colors.textSecondary,
-    fontSize: 11.5,
+    borderColor: 'rgba(239, 230, 213, 0.12)',
+    paddingVertical: 16,
+    paddingHorizontal: 8,
+    gap: 4,
   },
   quoteCard: {
-    backgroundColor: clankTheme.colors.surfaceElevated,
     borderRadius: clankTheme.radius.lg,
     borderWidth: 1,
-    borderColor: clankTheme.colors.goldSoft,
-    padding: 18,
-    gap: 8,
+    borderColor: 'rgba(201, 179, 140, 0.25)',
+    padding: 16,
+    gap: 9,
   },
   quoteHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    justifyContent: 'space-between',
+    gap: 8,
   },
+  quoteTagRow: { flexDirection: 'row', alignItems: 'center', gap: 5, flex: 1 },
   quoteLabel: {
     color: clankTheme.colors.goldMuted,
-    fontSize: 10.5,
+    fontSize: 9.5,
     fontWeight: '700',
-    letterSpacing: 1.2,
+    letterSpacing: 1,
   },
+  shuffleBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: clankTheme.radius.pill,
+    backgroundColor: 'rgba(13, 10, 20, 0.5)',
+    borderWidth: 1,
+    borderColor: 'rgba(239, 230, 213, 0.16)',
+  },
+  shuffleText: { color: clankTheme.colors.champagne, fontSize: 10, fontWeight: '600' },
   quoteText: {
     color: clankTheme.colors.champagne,
-    fontSize: 15,
-    lineHeight: 22,
+    fontSize: 14.5,
+    lineHeight: 21,
     fontStyle: 'italic',
   },
-  quoteAuthor: {
-    color: clankTheme.colors.textMuted,
-    fontSize: 12,
+  quoteFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
+  quoteAuthor: {
+    color: clankTheme.colors.textSecondary,
+    fontSize: 11.5,
+  },
+  categoryChip: {
+    backgroundColor: clankTheme.colors.primarySoft,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: clankTheme.radius.pill,
+  },
+  categoryText: { color: clankTheme.colors.primary, fontSize: 10, fontWeight: '700' },
+  doyHint: { color: clankTheme.colors.textMuted, fontSize: 9.5 },
   activityCard: {
     backgroundColor: clankTheme.colors.surface,
     borderRadius: clankTheme.radius.lg,
     borderWidth: 1,
     borderColor: clankTheme.colors.borderSubtle,
-    padding: 16,
-    gap: 12,
+    padding: 15,
+    gap: 11,
   },
   cardTitle: {
     color: clankTheme.colors.textPrimary,
-    fontSize: 15,
+    fontSize: 14.5,
     fontWeight: '700',
   },
   activityRow: {
@@ -227,19 +389,19 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   activityDot: {
-    width: 8,
-    height: 8,
+    width: 7,
+    height: 7,
     borderRadius: 4,
   },
   activityTime: {
     color: clankTheme.colors.goldMuted,
-    fontSize: 12,
+    fontSize: 11.5,
     fontWeight: '600',
-    width: 42,
+    width: 40,
   },
   activityText: {
     flex: 1,
     color: clankTheme.colors.textSecondary,
-    fontSize: 13,
+    fontSize: 12.5,
   },
 });

@@ -50,7 +50,12 @@ export default function BrandDetailScreen() {
         ))}
       </View>
 
-      <Text style={styles.sectionTitle}>AI Business Development Strategist & PA</Text>
+      <View style={styles.aiHeaderRow}>
+        <Text style={styles.sectionTitle}>Live Global AI Strategist & PA</Text>
+        <Text style={styles.aiSub}>
+          {brand.agentConfirmed ? `Agent: ${brand.agentName}` : 'Final name pending'}
+        </Text>
+      </View>
       <AIAgentConsole brand={brand} />
     </ScrollView>
   );
@@ -94,6 +99,8 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   sectionTitle: { color: clankTheme.colors.textPrimary, fontSize: 16, fontWeight: '700' },
+  aiHeaderRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  aiSub: { color: clankTheme.colors.goldMuted, fontSize: 11, fontWeight: '600' },
   priorityRow: {
     flexDirection: 'row',
     alignItems: 'center',
