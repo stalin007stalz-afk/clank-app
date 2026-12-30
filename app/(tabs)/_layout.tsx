@@ -2,18 +2,19 @@ import React from 'react';
 import { Platform } from 'react-native';
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { clankTheme } from '@/theme/clankTheme';
+import { useClankTheme } from '@/context/ThemeContext';
 
 export default function TabsLayout() {
+  const { palette, accent } = useClankTheme();
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: clankTheme.colors.champagne,
-        tabBarInactiveTintColor: clankTheme.colors.textMuted,
+        tabBarActiveTintColor: accent.primary,
+        tabBarInactiveTintColor: palette.textMuted,
         tabBarStyle: {
-          backgroundColor: clankTheme.colors.surface,
-          borderTopColor: clankTheme.colors.borderSubtle,
+          backgroundColor: palette.surface,
+          borderTopColor: palette.borderSubtle,
           height: Platform.OS === 'ios' ? 84 : 64,
           paddingBottom: Platform.OS === 'ios' ? 24 : 10,
           paddingTop: 8,

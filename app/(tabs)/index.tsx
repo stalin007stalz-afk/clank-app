@@ -18,16 +18,16 @@ import {
   loadCachedSnapshot,
   refreshLiveSnapshot,
 } from '@/services/liveDataService';
-import { loadSettings, ClankSettings, DEFAULT_SETTINGS } from '@/services/settingsStore';
 import { BSETicker } from '@/components/BSETicker';
 import { LiveDashboardSlider } from '@/components/LiveDashboardSlider';
 import { ControllerVentureButton } from '@/components/ControllerVentureButton';
 import { FlightDoorTransition } from '@/components/FlightDoorTransition';
+import { useClankTheme } from '@/context/ThemeContext';
 import { clankTheme } from '@/theme/clankTheme';
 
 export default function HubScreen() {
   const router = useRouter();
-  const [settings, setSettings] = useState<ClankSettings>(DEFAULT_SETTINGS);
+  const { settings, palette, accent } = useClankTheme();
   const [snapshot, setSnapshot] = useState<LiveDashboardSnapshot | null>(null);
   const [loadingLive, setLoadingLive] = useState(false);
   const [motivation, setMotivation] = useState<MotivationEntry>(() => getMotivationForToday());
@@ -46,13 +46,11 @@ export default function HubScreen() {
   useFocusEffect(
     useCallback(() => {
       (async () => {
-        const s = await loadSettings();
-        setSettings(s);
         const cached = await loadCachedSnapshot();
         if (cached) setSnapshot(cached);
-        syncLive(s.newsTopic);
+        syncLive(settings.newsTopic);
       })();
-    }, [syncLive])
+    }, [syncLive, settings.newsTopic])
   );
 
   useEffect(() => {
@@ -71,7 +69,7 @@ export default function HubScreen() {
   };
 
   const handleVenturePress = (brand: BrandConfig) => {
-    if (!settings.enableDoorTransition) {
+    if (settings.transitionEffect === 'instant' || !settings.enableDoorTransition) {
       router.push(`/brand/${brand.slug}`);
       return;
     }
@@ -95,18 +93,18 @@ export default function HubScreen() {
   const doy = getDayOfYear();
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]} edges={['top']}>
       {/* Compact Header: Private Jet (left -> Settings) | Steel CLANK logo & 3 houses (right) */}
       <LinearGradient
-        colors={['#171024', '#0F0B18']}
+        colors={palette.headerGrad}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={styles.header}
       >
         <Pressable onPress={openSettings} style={styles.jetButton} accessibilityLabel="Open settings">
           <LinearGradient
-            colors={['rgba(188,123,235,0.28)', 'rgba(201,179,140,0.14)']}
-            style={styles.jetRing}
+            colors={[accent.soft, 'rgba(201,179,140,0.14)']}
+            style={[styles.jetRing, { borderColor: accent.primary }]}
           >
             <Image
               source={require('../../assets/brands/clank-jet-icon.png')}

@@ -3,6 +3,27 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 
 export type AIProvider = 'live-web' | 'gemini' | 'openai' | 'anthropic' | 'custom';
+export type ThemePresetId =
+  | 'obsidian-plum'
+  | 'royal-midnight'
+  | 'emerald-sovereign'
+  | 'rose-velvet'
+  | 'ivory-editorial';
+export type ButtonAccentId =
+  | 'amethyst'
+  | 'champagne'
+  | 'sapphire'
+  | 'emerald'
+  | 'rose'
+  | 'silver';
+export type TransitionEffectId =
+  | 'hangar-door'
+  | 'cinematic-fade'
+  | 'slide-lift'
+  | 'zoom-portal'
+  | 'instant';
+export type SmoothnessId = 'silky' | 'balanced' | 'snappy';
+export type ButtonStyleId = 'ps-dome' | 'metallic-flat' | 'minimal-glass';
 
 export interface ClankSettings {
   aiProvider: AIProvider;
@@ -13,6 +34,19 @@ export interface ClankSettings {
   enableHaptics: boolean;
   bseAutoRefreshSec: number;
   enableWebGrounding: boolean;
+
+  // Good Lock-style customization
+  themePreset: ThemePresetId;
+  buttonAccent: ButtonAccentId;
+  transitionEffect: TransitionEffectId;
+  smoothness: SmoothnessId;
+  buttonStyle: ButtonStyleId;
+
+  // Concilio automation endpoints
+  concilioSheetUrl: string;
+  linkedinWebhookUrl: string;
+  powerAutomateWebhookUrl: string;
+  googleCalendarEmail: string;
 }
 
 export const DEFAULT_SETTINGS: ClankSettings = {
@@ -24,6 +58,17 @@ export const DEFAULT_SETTINGS: ClankSettings = {
   enableHaptics: true,
   bseAutoRefreshSec: 60,
   enableWebGrounding: true,
+
+  themePreset: 'obsidian-plum',
+  buttonAccent: 'amethyst',
+  transitionEffect: 'hangar-door',
+  smoothness: 'balanced',
+  buttonStyle: 'ps-dome',
+
+  concilioSheetUrl: '',
+  linkedinWebhookUrl: '',
+  powerAutomateWebhookUrl: '',
+  googleCalendarEmail: '',
 };
 
 export const PROVIDER_DEFAULT_MODELS: Record<AIProvider, string> = {
@@ -42,7 +87,8 @@ export async function loadSettings(): Promise<ClankSettings> {
   try {
     const raw = await AsyncStorage.getItem(SETTINGS_KEY);
     if (!raw) return { ...DEFAULT_SETTINGS };
-    return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+    const parsed = JSON.parse(raw);
+    return { ...DEFAULT_SETTINGS, ...parsed };
   } catch {
     return { ...DEFAULT_SETTINGS };
   }

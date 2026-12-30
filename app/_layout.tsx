@@ -1,16 +1,17 @@
 import React from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { clankTheme } from '@/theme/clankTheme';
+import { ThemeProvider, useClankTheme } from '@/context/ThemeContext';
 
-export default function RootLayout() {
+function RootNavigator() {
+  const { palette } = useClankTheme();
   return (
     <>
-      <StatusBar style="light" />
+      <StatusBar style={palette.isDark ? 'light' : 'dark'} />
       <Stack
         screenOptions={{
           headerShown: false,
-          contentStyle: { backgroundColor: clankTheme.colors.background },
+          contentStyle: { backgroundColor: palette.background },
         }}
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
@@ -18,8 +19,8 @@ export default function RootLayout() {
           name="brand/[slug]"
           options={{
             headerShown: true,
-            headerStyle: { backgroundColor: clankTheme.colors.background },
-            headerTintColor: clankTheme.colors.champagne,
+            headerStyle: { backgroundColor: palette.background },
+            headerTintColor: palette.champagne,
             headerShadowVisible: false,
             title: '',
           }}
@@ -28,13 +29,21 @@ export default function RootLayout() {
           name="settings"
           options={{
             headerShown: true,
-            headerStyle: { backgroundColor: clankTheme.colors.background },
-            headerTintColor: clankTheme.colors.champagne,
+            headerStyle: { backgroundColor: palette.background },
+            headerTintColor: palette.champagne,
             headerShadowVisible: false,
             title: 'Flight Deck Settings',
           }}
         />
       </Stack>
     </>
+  );
+}
+
+export default function RootLayout() {
+  return (
+    <ThemeProvider>
+      <RootNavigator />
+    </ThemeProvider>
   );
 }

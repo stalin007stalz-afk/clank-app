@@ -3,7 +3,7 @@
     "name": "CLANK",
     "slug": "clank-app",
     "owner": "lavender-atelier",
-    "version": "2.0.0",
+    "version": "3.0.0",
     "orientation": "portrait",
     "scheme": "clank",
     "userInterfaceStyle": "dark",
@@ -17,7 +17,11 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.clankhq.app"
+      "bundleIdentifier": "com.clankhq.app",
+      "infoPlist": {
+        "NSCameraUsageDescription": "CLANK uses the camera to capture expense bills and receipts for Concilio accounting.",
+        "NSPhotoLibraryUsageDescription": "CLANK uses your photo library to attach bill receipts to Concilio accounting records."
+      }
     },
     "android": {
       "package": "com.clankhq.app",
@@ -33,7 +37,14 @@
     },
     "plugins": [
       "expo-router",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Allow CLANK to photograph bills and receipts for Concilio accounting.",
+          "photosPermission": "Allow CLANK to attach receipt images from your gallery."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true
